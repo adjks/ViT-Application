@@ -10,6 +10,7 @@ from vit_project.train import (
     build_label_mappings,
     build_model_from_config,
     build_training_arguments,
+    main,
     maybe_limit_dataset,
     parse_args,
     run_training,
@@ -22,6 +23,22 @@ def test_parse_args_uses_existing_default_config_path(monkeypatch):
     args = parse_args()
 
     assert args.config == "configs/cifar100_vit.yaml"
+
+
+def test_main_resolves_default_config_outside_repo_root(monkeypatch):
+    captured = {}
+    repo_root = Path(__file__).resolve().parents[1]
+
+    monkeypatch.setattr("sys.argv", ["train.py"])
+    monkeypatch.chdir(repo_root / "vit_project")
+    monkeypatch.setattr(
+        "vit_project.train.cli.run_training",
+        lambda config: captured.setdefault("config", config),
+    )
+
+    main()
+
+    assert captured["config"].data.dataset_name == "cifar100"
 
 
 def test_build_training_arguments_uses_artifact_output_dir():
