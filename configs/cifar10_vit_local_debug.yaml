@@ -11,25 +11,25 @@ model:
 
 data:
   dataset_name: cifar10
-  data_dir: ./data
-  batch_size: 16
-  eval_batch_size: 16
+  data_dir: ./artifacts/data
+  batch_size: 4
+  eval_batch_size: 4
   num_workers: 0
-  download: true
-  max_train_samples: 128
-  max_eval_samples: 64
+  download: false
+  max_train_samples: 16
+  max_eval_samples: 8
 
 training:
-  output_dir: ./outputs/cifar10_vit_local_debug
+  output_dir: ./artifacts/train/cifar10_vit_local_debug
   num_train_epochs: 1
   learning_rate: 1.0e-4
-  weight_decay: 0.01
+  weight_decay: 0.0
   warmup_ratio: 0.0
   seed: 42
-  logging_steps: 10
+  logging_steps: 1
   eval_strategy: epoch
-  save_strategy: epoch
+  save_strategy: "no"
   save_total_limit: 1
-  load_best_model_at_end: true
+  load_best_model_at_end: false
   metric_for_best_model: accuracy
   fp16: false

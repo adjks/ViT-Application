@@ -1,5 +1,29 @@
 # ProjectCode ViT 封装说明
 
+## Project layout
+
+- `vit_project/models/`: stable model API
+- `vit_project/config/`: experiment config loading
+- `vit_project/train/`: training pipeline internals
+- `vit_project/eval/`: evaluation helpers
+- `artifacts/`: local-only runtime outputs, datasets, and checkpoints
+
+## Training
+
+Existing entry points still work:
+
+```bash
+python train.py --config configs/cifar100_vit.yaml
+```
+
+Common imports also remain stable:
+
+```python
+from config import load_experiment_config
+from train import build_model_from_config, parse_args
+from vit_project.models import build_vit_classifier
+```
+
 ## Main interface
 
 对外公开接口统一从这里导入：

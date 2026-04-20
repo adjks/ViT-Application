@@ -11,7 +11,7 @@ model:
 
 data:
   dataset_name: cifar10
-  data_dir: ./data
+  data_dir: ./artifacts/data
   batch_size: 16
   eval_batch_size: 32
   num_workers: 0
@@ -20,7 +20,7 @@ data:
   max_eval_samples:
 
 training:
-  output_dir: ./outputs/cifar10_vit
+  output_dir: ./artifacts/train/cifar10_vit
   num_train_epochs: 3
   learning_rate: 2.0e-5
   weight_decay: 0.01

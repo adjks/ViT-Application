@@ -1,14 +1,68 @@
-import torch
 import numpy as np
+import pytest
+import torch
 from PIL import Image
+from pathlib import Path
+from uuid import uuid4
 
 from config import load_experiment_config
 from train import (
     build_image_transform,
     build_label_mappings,
     build_model_from_config,
+    build_training_arguments,
     compute_metrics,
+    parse_args,
+    save_metrics,
 )
+from vit_project.eval import save_metrics as package_save_metrics
+from vit_project.train import (
+    build_image_transform as package_build_image_transform,
+    build_label_mappings as package_build_label_mappings,
+    build_model_from_config as package_build_model_from_config,
+    build_training_arguments as package_build_training_arguments,
+    parse_args as package_parse_args,
+)
+from vit_project.eval import compute_metrics as package_compute_metrics
+
+
+def test_root_train_exports_match_package_api():
+    assert build_image_transform is package_build_image_transform
+    assert build_label_mappings is package_build_label_mappings
+    assert build_model_from_config is package_build_model_from_config
+    assert build_training_arguments is package_build_training_arguments
+    assert compute_metrics is package_compute_metrics
+    assert parse_args is package_parse_args
+    assert save_metrics is package_save_metrics
+
+
+@pytest.mark.parametrize(
+    ("config_path", "expected_output_dir"),
+    [
+        ("configs/cifar100_vit.yaml", "./artifacts/train/cifar100_vit"),
+        ("configs/cifar10_vit.yaml", "./artifacts/train/cifar10_vit"),
+    ],
+)
+def test_yaml_configs_use_artifact_paths(config_path, expected_output_dir):
+    config = load_experiment_config(config_path)
+
+    assert config.data.data_dir == "./artifacts/data"
+    assert config.training.output_dir == expected_output_dir
+
+
+def test_local_debug_yaml_uses_smaller_artifact_defaults():
+    config = load_experiment_config("configs/cifar10_vit_local_debug.yaml")
+
+    assert config.data.data_dir == "./artifacts/data"
+    assert config.data.batch_size == 4
+    assert config.data.eval_batch_size == 4
+    assert config.data.download is False
+    assert config.data.max_train_samples == 16
+    assert config.data.max_eval_samples == 8
+    assert config.training.output_dir == "./artifacts/train/cifar10_vit_local_debug"
+    assert config.training.num_train_epochs == 1
+    assert config.training.save_strategy == "no"
+    assert config.training.load_best_model_at_end is False
 
 
 def test_load_experiment_config_reads_nested_yaml():
@@ -89,3 +143,28 @@ def test_build_image_transform_returns_processor_pixel_values():
 
     assert pixel_values.shape == (3, 32, 32)
     assert torch.all(pixel_values == 1)
+
+
+def test_build_training_arguments_uses_artifact_output_dir():
+    config = load_experiment_config({"training": {}})
+
+    training_args = build_training_arguments(config)
+
+    assert training_args.output_dir == "./artifacts/train/cifar100_vit"
+
+
+def test_parse_args_defaults_to_root_config_path(monkeypatch):
+    monkeypatch.setattr("sys.argv", ["train.py"])
+
+    args = parse_args()
+
+    assert args.config == "configs/cifar100_vit.yaml"
+
+
+def test_save_metrics_writes_into_artifact_directory():
+    repo_root = Path(__file__).resolve().parents[1]
+    output_dir = repo_root / "artifacts" / ".tmp_training_pipeline" / uuid4().hex / "train" / "run-1"
+
+    metrics_path = save_metrics({"accuracy": 0.5}, output_dir)
+
+    assert metrics_path == output_dir / "eval_metrics.json"
