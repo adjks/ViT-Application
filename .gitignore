@@ -3,8 +3,7 @@
 *.py[cod]
 .pytest_cache/
 /pytest-cache-files-*/
-/data/cifar-100-python/
-/data/cifar-100-python.tar.gz
+/data/
 /outputs/
 /artifacts/
 /.worktrees/
