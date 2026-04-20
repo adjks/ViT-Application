@@ -1,3 +1,4 @@
+import json
 import numpy as np
 import pytest
 import torch
@@ -7,32 +8,50 @@ from uuid import uuid4
 
 from config import load_experiment_config
 from train import (
+    SimpleImageProcessor,
+    TorchVisionImageClassificationDataset,
+    build_datasets,
     build_image_transform,
     build_label_mappings,
     build_model_from_config,
+    build_processor_from_config,
     build_training_arguments,
     compute_metrics,
+    maybe_limit_dataset,
     parse_args,
+    run_training,
     save_metrics,
 )
-from vit_project.eval import save_metrics as package_save_metrics
 from vit_project.train import (
+    SimpleImageProcessor as package_simple_image_processor,
+    TorchVisionImageClassificationDataset as package_torchvision_image_classification_dataset,
+    build_datasets as package_build_datasets,
     build_image_transform as package_build_image_transform,
     build_label_mappings as package_build_label_mappings,
     build_model_from_config as package_build_model_from_config,
+    build_processor_from_config as package_build_processor_from_config,
     build_training_arguments as package_build_training_arguments,
+    maybe_limit_dataset as package_maybe_limit_dataset,
     parse_args as package_parse_args,
+    run_training as package_run_training,
 )
+from vit_project.eval import save_metrics as package_save_metrics
 from vit_project.eval import compute_metrics as package_compute_metrics
 
 
 def test_root_train_exports_match_package_api():
+    assert SimpleImageProcessor is package_simple_image_processor
+    assert TorchVisionImageClassificationDataset is package_torchvision_image_classification_dataset
+    assert build_datasets is package_build_datasets
     assert build_image_transform is package_build_image_transform
     assert build_label_mappings is package_build_label_mappings
     assert build_model_from_config is package_build_model_from_config
+    assert build_processor_from_config is package_build_processor_from_config
     assert build_training_arguments is package_build_training_arguments
     assert compute_metrics is package_compute_metrics
+    assert maybe_limit_dataset is package_maybe_limit_dataset
     assert parse_args is package_parse_args
+    assert run_training is package_run_training
     assert save_metrics is package_save_metrics
 
 
@@ -56,7 +75,7 @@ def test_local_debug_yaml_uses_smaller_artifact_defaults():
     assert config.data.data_dir == "./artifacts/data"
     assert config.data.batch_size == 4
     assert config.data.eval_batch_size == 4
-    assert config.data.download is False
+    assert config.data.download is True
     assert config.data.max_train_samples == 16
     assert config.data.max_eval_samples == 8
     assert config.training.output_dir == "./artifacts/train/cifar10_vit_local_debug"
@@ -165,6 +184,9 @@ def test_save_metrics_writes_into_artifact_directory():
     repo_root = Path(__file__).resolve().parents[1]
     output_dir = repo_root / "artifacts" / ".tmp_training_pipeline" / uuid4().hex / "train" / "run-1"
 
-    metrics_path = save_metrics({"accuracy": 0.5}, output_dir)
+    metrics = {"accuracy": 0.5}
+    metrics_path = save_metrics(metrics, output_dir)
 
     assert metrics_path == output_dir / "eval_metrics.json"
+    assert metrics_path.exists()
+    assert json.loads(metrics_path.read_text(encoding="utf-8")) == metrics

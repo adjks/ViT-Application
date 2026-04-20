@@ -15,7 +15,7 @@ data:
   batch_size: 4
   eval_batch_size: 4
   num_workers: 0
-  download: false
+  download: true
   max_train_samples: 16
   max_eval_samples: 8
 
