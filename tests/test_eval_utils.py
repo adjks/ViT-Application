@@ -1,6 +1,6 @@
 import json
-import shutil
 from pathlib import Path
+import shutil
 from uuid import uuid4
 
 import numpy as np
@@ -51,14 +51,15 @@ def test_compute_metrics_accepts_evalprediction_style_tuple_predictions():
 def test_save_metrics_writes_eval_metrics_json():
     metrics = {"accuracy": 0.75, "macro_f1": 0.7778}
 
-    output_dir = Path("artifacts") / "test_eval_utils_output" / uuid4().hex / "nested"
+    temp_root = Path(__file__).resolve().parent / ".tmp_eval_utils" / uuid4().hex
+    output_dir = temp_root / "nested"
     metrics_file = output_dir / "eval_metrics.json"
-    cleanup_root = output_dir.parent
 
-    assert not metrics_file.exists()
-    metrics_path = save_metrics(metrics, output_dir)
+    try:
+        assert not metrics_file.exists()
+        metrics_path = save_metrics(metrics, output_dir)
 
-    assert metrics_path == metrics_file
-    assert json.loads(metrics_path.read_text(encoding="utf-8")) == metrics
-
-    shutil.rmtree(cleanup_root, ignore_errors=True)
+        assert metrics_path == metrics_file
+        assert json.loads(metrics_path.read_text(encoding="utf-8")) == metrics
+    finally:
+        shutil.rmtree(temp_root, ignore_errors=True)
