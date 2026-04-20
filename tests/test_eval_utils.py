@@ -1,5 +1,6 @@
 import json
 from pathlib import Path
+from uuid import uuid4
 
 import numpy as np
 
@@ -26,8 +27,11 @@ def test_compute_metrics_returns_accuracy_and_macro_f1():
 def test_save_metrics_writes_eval_metrics_json():
     metrics = {"accuracy": 0.75, "macro_f1": 0.7778}
 
-    output_dir = Path("artifacts") / "test_eval_utils_output" / "nested"
+    output_dir = Path("artifacts") / "test_eval_utils_output" / uuid4().hex / "nested"
+    metrics_file = output_dir / "eval_metrics.json"
+
+    assert not metrics_file.exists()
     metrics_path = save_metrics(metrics, output_dir)
 
-    assert metrics_path == output_dir / "eval_metrics.json"
+    assert metrics_path == metrics_file
     assert json.loads(metrics_path.read_text(encoding="utf-8")) == metrics
