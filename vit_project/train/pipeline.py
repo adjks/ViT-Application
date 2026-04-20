@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+from dataclasses import replace
+
 from transformers import DefaultDataCollator, Trainer, ViTConfig, set_seed
 
 from vit_project.config import ExperimentConfig
@@ -52,13 +54,16 @@ def run_training(config: ExperimentConfig) -> dict[str, float]:
     processor = build_processor_from_config(config)
     train_dataset, eval_dataset, class_names = build_datasets(config, processor)
 
-    config.model.num_classes = len(class_names)
     id2label, label2id = build_label_mappings(class_names)
-    model = build_model_from_config(config, id2label=id2label, label2id=label2id)
+    runtime_config = replace(
+        config,
+        model=replace(config.model, num_classes=len(class_names)),
+    )
+    model = build_model_from_config(runtime_config, id2label=id2label, label2id=label2id)
 
     trainer = Trainer(
         model=model,
-        args=build_training_arguments(config),
+        args=build_training_arguments(runtime_config),
         train_dataset=train_dataset,
         eval_dataset=eval_dataset,
         data_collator=DefaultDataCollator(return_tensors="pt"),
@@ -67,6 +72,6 @@ def run_training(config: ExperimentConfig) -> dict[str, float]:
 
     trainer.train()
     metrics = trainer.evaluate()
-    trainer.save_model(config.training.output_dir)
-    save_metrics(metrics, config.training.output_dir)
+    trainer.save_model(runtime_config.training.output_dir)
+    save_metrics(metrics, runtime_config.training.output_dir)
     return metrics

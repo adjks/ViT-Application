@@ -86,6 +86,8 @@ def get_torchvision_dataset_class(dataset_name: str):
 def maybe_limit_dataset(dataset: Dataset, max_samples: int | None) -> Dataset:
     if max_samples is None or max_samples >= len(dataset):
         return dataset
+    if max_samples < 0:
+        raise ValueError("max_samples must be non-negative or None.")
     return Subset(dataset, range(max_samples))
 
 
