@@ -1,3 +1,10 @@
-/pytest-cache-files-aemix0y1
-/pytest-cache-files-l51ob6hk
-/pytest-cache-files-qvxe3qt7
+/__pycache__/
+**/__pycache__/
+*.py[cod]
+.pytest_cache/
+/pytest-cache-files-*/
+/data/cifar-100-python/
+/data/cifar-100-python.tar.gz
+/outputs/
+/artifacts/
+/.worktrees/

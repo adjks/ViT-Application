@@ -9,13 +9,15 @@ from transformers import AutoImageProcessor, ViTConfig, ViTForImageClassificatio
 
 @dataclass(frozen=True)
 class ViTBuildConfig:
+    """ViT 模型构建时使用的默认配置。"""
+
     checkpoint: str = "google/vit-base-patch16-224-in21k"
     num_classes: int = 1000
     ignore_mismatched_sizes: bool = True
 
 
 class ViTClassifier(nn.Module):
-    """Thin project wrapper around Hugging Face's ViT image classifier."""
+    """对 Hugging Face ViT 图像分类模型的轻量封装。"""
 
     def __init__(self, model: ViTForImageClassification) -> None:
         super().__init__()
@@ -31,6 +33,8 @@ class ViTClassifier(nn.Module):
         ignore_mismatched_sizes: bool = True,
         **kwargs: Any,
     ) -> "ViTClassifier":
+        """从预训练 checkpoint 加载 ViT，并替换成下游任务需要的分类头。"""
+
         model = ViTForImageClassification.from_pretrained(
             checkpoint,
             num_labels=num_classes,
@@ -49,6 +53,8 @@ class ViTClassifier(nn.Module):
         id2label: dict[int, str] | None = None,
         label2id: dict[str, int] | None = None,
     ) -> "ViTClassifier":
+        """从本地 ViTConfig 构建模型，适合离线调试或小模型测试。"""
+
         config = ViTConfig.from_dict(config.to_dict())
         if num_classes is not None:
             config.num_labels = num_classes
@@ -102,6 +108,8 @@ def build_vit_classifier(
     ignore_mismatched_sizes: bool = True,
     **kwargs: Any,
 ) -> ViTClassifier:
+    """构建项目中统一使用的 ViT 分类模型入口。"""
+
     if config is not None:
         return ViTClassifier.from_config(
             config=config,
@@ -122,4 +130,6 @@ def build_vit_classifier(
 
 
 def load_vit_image_processor(checkpoint: str):
+    """加载与指定 checkpoint 对应的图像预处理器。"""
+
     return AutoImageProcessor.from_pretrained(checkpoint)

@@ -1,0 +1,83 @@
+% Suggested packages for the main report preamble:
+% \usepackage{amsmath}
+% \usepackage{amssymb}
+% \usepackage{tikz}
+% \usepackage{algorithm}
+% \usepackage{algpseudocode}
+% \usetikzlibrary{positioning,arrows.meta,shapes.geometric,fit}
+
+\subsection{Core ViT Architecture Implementation}
+
+Our implementation follows the standard Vision Transformer (ViT) pipeline described in Dosovitskiy et al.~\cite{dosovitskiy2021image}. Given an RGB image $x \in \mathbb{R}^{H \times W \times C}$, we first divide it into non-overlapping patches of size $P \times P$. The number of patches is therefore
+\[
+N = \frac{HW}{P^2}.
+\]
+Each flattened patch is projected into a $D$-dimensional embedding space through a trainable linear layer. A learnable class token is prepended to the patch sequence, and learnable 1D positional embeddings are added to preserve spatial order. The resulting token sequence is then processed by a stack of Transformer encoder blocks, where each block contains LayerNorm, multi-head self-attention (MSA), residual connections, and an MLP with GELU activation. For classification, we use the final hidden state of the class token and feed it into a task-specific linear classifier.
+
+In our project code, the architecture is instantiated through Hugging Face's \texttt{ViTForImageClassification}, while we keep project-level control over checkpoint loading, classification-head replacement, hidden-state extraction, and downstream-task adaptation. This design preserves the original ViT computation graph while avoiding unnecessary reimplementation of the low-level Transformer components.
+
+\begin{figure}[t]
+\centering
+\begin{tikzpicture}[
+    node distance=0.9cm and 0.55cm,
+    box/.style={draw, rounded corners, align=center, minimum width=2.2cm, minimum height=0.95cm},
+    smallbox/.style={draw, rounded corners, align=center, minimum width=1.7cm, minimum height=0.8cm},
+    line/.style={-{Latex[length=2mm]}, thick}
+]
+
+\node[box] (img) {Input image\\$x \in \mathbb{R}^{H \times W \times C}$};
+\node[box, right=of img] (patch) {Patch split\\$P \times P$ patches};
+\node[box, right=of patch] (embed) {Linear projection\\patch embedding};
+\node[smallbox, above=0.65cm of embed] (cls) {Learnable\\class token};
+\node[smallbox, below=0.65cm of embed] (pos) {Learnable\\position embedding};
+\node[box, right=1.2cm of embed] (tokens) {Token sequence\\$z_0$};
+\node[box, right=of tokens] (encoder) {Transformer encoder\\$\times L$ blocks};
+\node[box, right=of encoder] (head) {Linear classifier};
+\node[box, right=of head] (pred) {Prediction\\logits};
+
+\draw[line] (img) -- (patch);
+\draw[line] (patch) -- (embed);
+\draw[line] (embed) -- (tokens);
+\draw[line] (tokens) -- (encoder);
+\draw[line] (encoder) -- (head);
+\draw[line] (head) -- (pred);
+\draw[line] (cls) -- (tokens);
+\draw[line] (pos) -- (tokens);
+
+\node[draw, dashed, fit=(encoder), inner sep=0.18cm, label=below:{\small Each encoder block: LN $\rightarrow$ MSA $\rightarrow$ residual, LN $\rightarrow$ MLP $\rightarrow$ residual}] {};
+\end{tikzpicture}
+\caption{Overview of the Vision Transformer pipeline used in our implementation. The image is converted into a sequence of patch embeddings, augmented with a class token and positional embeddings, and processed by standard Transformer encoder blocks before classification.}
+\label{fig:vit_architecture}
+\end{figure}
+
+The encoder computation can be written as
+\begin{align}
+z_0 &= [x_{\mathrm{cls}}; x_p^1E; x_p^2E; \dots; x_p^N E] + E_{\mathrm{pos}}, \\
+z'_{\ell} &= \mathrm{MSA}(\mathrm{LN}(z_{\ell-1})) + z_{\ell-1}, \quad \ell = 1, \dots, L, \\
+z_{\ell} &= \mathrm{MLP}(\mathrm{LN}(z'_{\ell})) + z'_{\ell}, \quad \ell = 1, \dots, L, \\
+\hat{y} &= \mathrm{Head}(\mathrm{LN}(z_L^0)),
+\end{align}
+where $E$ is the patch projection matrix, $E_{\mathrm{pos}}$ denotes learnable positional embeddings, and $z_L^0$ is the final hidden state of the class token.
+
+\begin{algorithm}[t]
+\caption{Vision Transformer forward pass for image classification}
+\label{alg:vit_forward}
+\begin{algorithmic}[1]
+\Require Image tensor $x \in \mathbb{R}^{B \times C \times H \times W}$, patch size $P$, embedding dimension $D$
+\Ensure Class logits $\hat{y}$
+\State Split each image into non-overlapping $P \times P$ patches
+\State Flatten each patch and project it to $D$ dimensions
+\State Prepend one learnable class token to each patch sequence
+\State Add learnable positional embeddings to all tokens
+\For{$\ell = 1$ to $L$}
+    \State $z \gets \mathrm{MSA}(\mathrm{LN}(z)) + z$
+    \State $z \gets \mathrm{MLP}(\mathrm{LN}(z)) + z$
+\EndFor
+\State Extract the final hidden state of the class token
+\State Apply the classification head to obtain logits $\hat{y}$
+\State \Return $\hat{y}$
+\end{algorithmic}
+\end{algorithm}
+
+\paragraph{Implementation notes.}
+For downstream transfer learning, we load pretrained ViT checkpoints and replace the original prediction head with a new classifier whose output dimension matches the target dataset. The project wrapper also exposes \texttt{output\_hidden\_states}, \texttt{output\_attentions}, and \texttt{interpolate\_pos\_encoding}, which are useful for later fine-tuning, interpretability analysis, and higher-resolution evaluation.

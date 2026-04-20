@@ -1,8 +1,8 @@
-# ProjectCode ViT Wrapper
+# ProjectCode ViT 封装说明
 
 ## Main interface
 
-All public imports are exposed from:
+对外公开接口统一从这里导入：
 
 ```python
 from vit_project.models import (
@@ -14,16 +14,16 @@ from vit_project.models import (
 
 ### `build_vit_classifier`
 
-Location:
+位置：
 
 - `vit_project/models/vit_classifier.py`
 
-Purpose:
+作用：
 
-- main model entry point for most teammates
-- builds a ViT classifier from a Hugging Face checkpoint or a local `ViTConfig`
+- 大多数同学使用的主入口
+- 从 Hugging Face checkpoint 或本地 `ViTConfig` 构建 ViT 分类模型
 
-Example:
+示例：
 
 ```python
 from vit_project.models import build_vit_classifier
@@ -36,15 +36,15 @@ model = build_vit_classifier(
 
 ### `ViTClassifier`
 
-Location:
+位置：
 
 - `vit_project/models/vit_classifier.py`
 
-Purpose:
+作用：
 
-- thin wrapper around `transformers.ViTForImageClassification`
+- 对 `transformers.ViTForImageClassification` 的轻量封装
 
-Common usage:
+常见调用方式：
 
 ```python
 outputs = model(
@@ -56,7 +56,7 @@ outputs = model(
 )
 ```
 
-Common outputs:
+常见输出：
 
 - `outputs.logits`
 - `outputs.loss`
@@ -65,15 +65,15 @@ Common outputs:
 
 ### `load_vit_image_processor`
 
-Location:
+位置：
 
 - `vit_project/models/vit_classifier.py`
 
-Purpose:
+作用：
 
-- loads the matching Hugging Face image processor for resize, normalization, and tensor formatting
+- 加载与 checkpoint 对应的 Hugging Face image processor，用于 resize、normalize 和 tensor 化
 
-Example:
+示例：
 
 ```python
 from vit_project.models import load_vit_image_processor
@@ -83,9 +83,9 @@ processor = load_vit_image_processor("google/vit-base-patch16-224-in21k")
 
 ## How different teammates should use this
 
-### For the data pipeline teammate
+### 给数据处理同学
 
-Use the processor to produce `pixel_values` tensors aligned with the checkpoint:
+使用 processor 生成与 checkpoint 对齐的 `pixel_values`：
 
 ```python
 from PIL import Image
@@ -98,13 +98,13 @@ inputs = processor(image, return_tensors="pt")
 pixel_values = inputs["pixel_values"]
 ```
 
-Expected input shape:
+模型期望输入 shape：
 
 - `(batch_size, 3, height, width)`
 
-### For the training teammate
+### 给训练同学
 
-Use the wrapper directly in the training loop:
+训练循环里可以直接使用这个封装：
 
 ```python
 import torch
@@ -129,15 +129,15 @@ loss = outputs.loss
 logits = outputs.logits
 ```
 
-### For the evaluation teammate
+### 给评估同学
 
-Use `outputs.logits` for metrics:
+使用 `outputs.logits` 做指标计算：
 
 ```python
 pred_labels = outputs.logits.argmax(dim=-1)
 ```
 
-If interpretability work needs hidden states or attentions:
+如果可解释性分析需要 hidden states 或 attentions：
 
 ```python
 outputs = model(

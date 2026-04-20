@@ -2,3 +2,8 @@ torch
 transformers
 pillow
 pytest
+pyyaml
+torchvision
+numpy
+scikit-learn
+accelerate

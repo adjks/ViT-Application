@@ -1,0 +1,35 @@
+model:
+  checkpoint: google/vit-base-patch16-224-in21k
+  num_classes: 10
+  use_pretrained: true
+  image_size: 224
+  patch_size: 16
+  hidden_size: 768
+  intermediate_size: 3072
+  num_hidden_layers: 12
+  num_attention_heads: 12
+
+data:
+  dataset_name: cifar10
+  data_dir: ./data
+  batch_size: 16
+  eval_batch_size: 32
+  num_workers: 0
+  download: true
+  max_train_samples:
+  max_eval_samples:
+
+training:
+  output_dir: ./outputs/cifar10_vit
+  num_train_epochs: 3
+  learning_rate: 2.0e-5
+  weight_decay: 0.01
+  warmup_ratio: 0.1
+  seed: 42
+  logging_steps: 20
+  eval_strategy: epoch
+  save_strategy: epoch
+  save_total_limit: 1
+  load_best_model_at_end: true
+  metric_for_best_model: accuracy
+  fp16: false
