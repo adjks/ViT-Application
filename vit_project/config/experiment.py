@@ -27,7 +27,16 @@ class DataConfig:
     batch_size: int = 16
     eval_batch_size: int = 32
     num_workers: int = 0
+    pin_memory: bool = False
+    drop_last: bool = False
     download: bool = True
+    use_mixup: bool = False
+    mixup_alpha: float = 0.2
+    color_jitter_strength: float = 0.4
+    randaugment_num_ops: int = 2
+    randaugment_magnitude: int = 9
+    fine_tune_size: int | None = None
+    val_fraction: float = 0.2
     max_train_samples: int | None = None
     max_eval_samples: int | None = None
 

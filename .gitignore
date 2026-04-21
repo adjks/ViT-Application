@@ -3,6 +3,8 @@
 *.py[cod]
 .pytest_cache/
 /pytest-cache-files-*/
+.DS_Store
+__MACOSX/
 /data/
 /outputs/
 /artifacts/

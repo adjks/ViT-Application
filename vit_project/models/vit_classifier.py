@@ -87,6 +87,15 @@ class ViTClassifier(nn.Module):
         return_dict: bool | None = None,
         **kwargs: Any,
     ):
+        if pixel_values is not None and interpolate_pos_encoding is None:
+            expected_size = self.model.config.image_size
+            if isinstance(expected_size, (tuple, list)):
+                expected_height, expected_width = expected_size
+            else:
+                expected_height = expected_width = int(expected_size)
+            actual_height, actual_width = pixel_values.shape[-2:]
+            interpolate_pos_encoding = (actual_height, actual_width) != (expected_height, expected_width)
+
         return self.model(
             pixel_values=pixel_values,
             labels=labels,

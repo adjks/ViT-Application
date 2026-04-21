@@ -27,6 +27,8 @@ def build_training_arguments(config: ExperimentConfig) -> TrainingArguments:
         "remove_unused_columns": False,
         "report_to": [],
         "dataloader_num_workers": config.data.num_workers,
+        "dataloader_pin_memory": config.data.pin_memory,
+        "dataloader_drop_last": config.data.drop_last,
     }
 
     signature = inspect.signature(TrainingArguments.__init__)

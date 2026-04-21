@@ -46,3 +46,13 @@ def test_vit_classifier_can_return_hidden_states():
     assert outputs.hidden_states is not None
     assert len(outputs.hidden_states) == config.num_hidden_layers + 1
     assert outputs.hidden_states[-1].shape == (2, 5, config.hidden_size)
+
+
+def test_vit_classifier_auto_interpolates_for_larger_inputs():
+    config = make_test_config(num_labels=3)
+    model = ViTClassifier.from_config(config)
+    pixel_values = torch.randn(2, 3, 64, 64)
+
+    outputs = model(pixel_values)
+
+    assert outputs.logits.shape == (2, 3)
